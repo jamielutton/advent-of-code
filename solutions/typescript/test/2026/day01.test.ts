@@ -12,8 +12,8 @@ describe('Day 01', () => {
   })
 
   describe('Part 2', () => {
-    it('Returns 0', async () => {
-      expect(part2(input)).toBe(0)
+    it('Returns 193050', async () => {
+      expect(part2(input)).toBe(193050)
     })
   })
 })
