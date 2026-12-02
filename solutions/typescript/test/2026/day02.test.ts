@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { part1, part2 } from '../../src/2026/day02'
 
-// const input = await readInput(2026, 1)
-
 describe('Day 01', () => {
   describe('Part 1', () => {
     describe.each([
