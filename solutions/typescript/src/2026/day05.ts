@@ -2,39 +2,78 @@ export function part1(input: string): number {
   const instructions = input
     .split(' ')
     .map((instruction) => parseInstruction(instruction))
-  const possibleValues = getPossibleNumbers(0, instructions, 3)
+
+  const possibleValues = new Set([0])
+  addPossibleNumbers(possibleValues, 0, instructions, {
+    type: 'LIMITED_PRESSES',
+    remainingPresses: 3,
+  })
+
   return [...possibleValues].reduce((acc, curr) => acc + curr)
 }
 
 export function part2(input: string): number {
-  return 0
+  const instructions = input
+    .split(' ')
+    .map((instruction) => parseInstruction(instruction))
+
+  const possibleValues = new Set([0])
+  addPossibleNumbers(possibleValues, 0, instructions, {
+    type: 'DIGIT_DISPLAY_LIMIT',
+    maxDigits: 4,
+  })
+
+  return [...possibleValues].reduce((acc, curr) => acc + curr)
 }
 
-function getPossibleNumbers(
+function addPossibleNumbers(
+  observed: Set<number>,
   current: number,
   instructions: Instruction[],
-  remainingPresses: number
-): Set<number> {
-  const possibleNumbers = new Set<number>([0])
-
-  for (const instruction of instructions) {
-    const newNumber = instruction.apply(current)
-    possibleNumbers.add(newNumber)
-    if (remainingPresses - 1 > 0) {
-      getPossibleNumbers(newNumber, instructions, remainingPresses - 1).forEach(
-        (num) => possibleNumbers.add(num)
-      )
+  restriction:
+    | {
+        type: 'LIMITED_PRESSES'
+        remainingPresses: number
+      }
+    | {
+        type: 'DIGIT_DISPLAY_LIMIT'
+        maxDigits: number
+      }
+): void {
+  if (restriction.type === 'LIMITED_PRESSES') {
+    for (const instruction of instructions) {
+      const newNumber = instruction.apply(current)
+      observed.add(newNumber)
+      if (restriction.remainingPresses - 1 > 0) {
+        addPossibleNumbers(observed, newNumber, instructions, {
+          type: 'LIMITED_PRESSES',
+          remainingPresses: restriction.remainingPresses - 1,
+        })
+      }
+    }
+  } else {
+    for (const instruction of instructions) {
+      const newNumber = instruction.apply(current)
+      if (
+        newNumber.toString().length > restriction.maxDigits ||
+        observed.has(newNumber)
+      ) {
+        continue
+      } else {
+        observed.add(newNumber)
+        addPossibleNumbers(observed, newNumber, instructions, restriction)
+      }
     }
   }
-
-  return possibleNumbers
 }
 
 interface Instruction {
+  readonly command: string
   apply: (current: number) => number
 }
 
 class AppendInstruction implements Instruction {
+  readonly command = 'append'
   private readonly value: number
 
   constructor(value: number) {
@@ -47,6 +86,7 @@ class AppendInstruction implements Instruction {
 }
 
 class MultiplyInstruction implements Instruction {
+  readonly command = 'multiply'
   private readonly by: number
 
   constructor(by: number) {
@@ -59,6 +99,7 @@ class MultiplyInstruction implements Instruction {
 }
 
 class DivideInstruction implements Instruction {
+  readonly command = 'divide'
   private readonly by: number
 
   constructor(by: number) {
@@ -71,6 +112,7 @@ class DivideInstruction implements Instruction {
 }
 
 class ChangeInstruction implements Instruction {
+  readonly command = 'change'
   private readonly from: number
   private readonly to: number
 
@@ -87,6 +129,8 @@ class ChangeInstruction implements Instruction {
 }
 
 class OctInstruction implements Instruction {
+  readonly command = 'oct'
+
   constructor() {}
 
   apply(current: number): number {
@@ -95,12 +139,14 @@ class OctInstruction implements Instruction {
 }
 
 class BackspaceInstruction implements Instruction {
+  readonly command = 'backspace'
+
   constructor() {}
 
   apply(current: number): number {
     return current / 10 < 1
       ? 0
-      : Number(current.toString().split('').slice(0, -1))
+      : Number(current.toString().split('').slice(0, -1).join(''))
   }
 }
 
