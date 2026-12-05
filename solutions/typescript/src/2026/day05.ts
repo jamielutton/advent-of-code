@@ -1,104 +1,40 @@
-type Instruction =
-  | {
-      command: 'append'
-      value: number
-    }
-  | {
-      command: 'multiply'
-      by: number
-    }
-  | {
-      command: 'divide'
-      by: number
-    }
-  | {
-      command: 'change'
-      from: number
-      to: number
-    }
-  | {
-      command: 'oct'
-    }
-  | {
-      command: 'backspace'
-    }
-
-function parseInstruction(instruction: string): Instruction {
-  if (instruction.match(/\[\d]/)) {
-    return {
-      command: 'append',
-      value: Number(instruction[1]),
-    }
-  }
-
-  if (instruction.match(/\[\*\d]/)) {
-    return {
-      command: 'multiply',
-      by: Number(instruction[2]),
-    }
-  }
-
-  if (instruction.match(/\[\/\d]/)) {
-    return {
-      command: 'divide',
-      by: Number(instruction[2]),
-    }
-  }
-
-  if (instruction.match(/\[\d->\d]/)) {
-    return {
-      command: 'change',
-      from: Number(instruction[1]),
-      to: Number(instruction[4]),
-    }
-  }
-
-  if (instruction === '[oct]') {
-    return {
-      command: 'oct',
-    }
-  }
-
-  if (instruction === '[bksp]') {
-    return {
-      command: 'backspace',
-    }
-  }
-
-  throw new Error('Invalid instruction')
+export function part1(input: string): number {
+  const instructions = input
+    .split(' ')
+    .map((instruction) => parseInstruction(instruction))
+  const possibleValues = getPossibleNumbers(0, instructions, 3)
+  return [...possibleValues].reduce((acc, curr) => acc + curr)
 }
 
-function applyInstruction(current: number, instruction: Instruction): number {
-  switch (instruction.command) {
-    case 'append':
-      return current === 0
-        ? instruction.value
-        : Number(`${current}${instruction.value}`)
-    case 'multiply':
-      return current * instruction.by
-    case 'divide':
-      return Math.floor(current / instruction.by)
-    case 'change':
-      return Number(
-        current
-          .toString()
-          .replaceAll(instruction.from.toString(), instruction.to.toString())
+export function part2(input: string): number {
+  return 0
+}
+
+function getPossibleNumbers(
+  current: number,
+  instructions: Instruction[],
+  remainingPresses: number
+): Set<number> {
+  const possibleNumbers = new Set<number>([0])
+
+  for (const instruction of instructions) {
+    const newNumber = instruction.apply(current)
+    possibleNumbers.add(newNumber)
+    if (remainingPresses - 1 > 0) {
+      getPossibleNumbers(newNumber, instructions, remainingPresses - 1).forEach(
+        (num) => possibleNumbers.add(num)
       )
-    case 'oct':
-      return Number(current.toString(8))
-    case 'backspace':
-      return current / 10 < 1
-        ? 0
-        : Number(current.toString().split('').slice(0, -1))
+    }
   }
+
+  return possibleNumbers
 }
 
-interface Instruction2 {
-  // command: 'append' | 'multiply' | 'divide' | 'change' | 'oct' | 'backspace'
+interface Instruction {
   apply: (current: number) => number
 }
 
-class AppendInstruction implements Instruction2 {
+class AppendInstruction implements Instruction {
   private readonly value: number
 
   constructor(value: number) {
@@ -110,7 +46,7 @@ class AppendInstruction implements Instruction2 {
   }
 }
 
-class MultiplyInstruction implements Instruction2 {
+class MultiplyInstruction implements Instruction {
   private readonly by: number
 
   constructor(by: number) {
@@ -122,7 +58,7 @@ class MultiplyInstruction implements Instruction2 {
   }
 }
 
-class DivideInstruction implements Instruction2 {
+class DivideInstruction implements Instruction {
   private readonly by: number
 
   constructor(by: number) {
@@ -134,7 +70,7 @@ class DivideInstruction implements Instruction2 {
   }
 }
 
-class ChangeInstruction implements Instruction2 {
+class ChangeInstruction implements Instruction {
   private readonly from: number
   private readonly to: number
 
@@ -150,7 +86,7 @@ class ChangeInstruction implements Instruction2 {
   }
 }
 
-class OctInstruction implements Instruction2 {
+class OctInstruction implements Instruction {
   constructor() {}
 
   apply(current: number): number {
@@ -158,7 +94,7 @@ class OctInstruction implements Instruction2 {
   }
 }
 
-class BackspaceInstruction implements Instruction2 {
+class BackspaceInstruction implements Instruction {
   constructor() {}
 
   apply(current: number): number {
@@ -168,7 +104,7 @@ class BackspaceInstruction implements Instruction2 {
   }
 }
 
-function parseInstruction2(instruction: string): Instruction2 {
+function parseInstruction(instruction: string): Instruction {
   if (instruction.match(/\[\d]/)) {
     return new AppendInstruction(Number(instruction[1]))
   }
@@ -194,36 +130,4 @@ function parseInstruction2(instruction: string): Instruction2 {
   }
 
   throw new Error('Invalid instruction')
-}
-
-function getPossibleNumbers(
-  current: number,
-  instructions: Instruction2[],
-  remainingPresses: number
-): Set<number> {
-  const possibleNumbers = new Set<number>([0])
-
-  for (const instruction of instructions) {
-    const newNumber = instruction.apply(current)
-    possibleNumbers.add(newNumber)
-    if (remainingPresses - 1 > 0) {
-      getPossibleNumbers(newNumber, instructions, remainingPresses - 1).forEach(
-        (num) => possibleNumbers.add(num)
-      )
-    }
-  }
-
-  return possibleNumbers
-}
-
-export function part1(input: string): number {
-  const instructions = input
-    .split(' ')
-    .map((instruction) => parseInstruction2(instruction))
-  const possibleValues = getPossibleNumbers(0, instructions, 3)
-  return [...possibleValues].reduce((acc, curr) => acc + curr)
-}
-
-export function part2(input: string): number {
-  return 0
 }
