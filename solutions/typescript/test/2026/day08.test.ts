@@ -17,10 +17,3 @@ describe('Day 08', () => {
     })
   })
 })
-
-/*
- * Calculate n where T(n) is biggest triangular number <= target index - 5
- * Calculate T(n)
- * calculate distance from largestTriangularNumberBelow, d = index - 5 - T(n)
- * return character at 2 * T(n) - (5 - d)
- * */
